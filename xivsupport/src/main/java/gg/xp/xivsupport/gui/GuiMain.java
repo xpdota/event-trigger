@@ -1,6 +1,7 @@
 package gg.xp.xivsupport.gui;
 
 import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.spi.ILoggingEvent;
 import gg.xp.reevent.context.StateStore;
 import gg.xp.reevent.events.Event;
 import gg.xp.reevent.events.EventContext;
@@ -108,9 +109,11 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.ConcurrentModificationException;
 import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.Function;
@@ -807,11 +810,27 @@ public class GuiMain {
 						});
 					}).withFilter(LogLevelVisualFilter::new))
 					.addMainColumn(new CustomColumn<LogEvent>("Where", e -> {
-						StackTraceElement callerDataTop = e.getEvent().getCallerData()[0];
+						ILoggingEvent event = e.getEvent();
+						StackTraceElement callerDataTop = event.getCallerData()[0];
 						String className = callerDataTop.getClassName();
 						String[] split = className.split("\\.");
 						String simpleClassName = split[split.length - 1];
-						return simpleClassName + ':' + callerDataTop.getLineNumber();
+						if ("gg.xp.xivsupport.groovy.Scripts".equals(event.getLoggerName())){
+							String whereName;
+							String whereLine;
+							// This is a groovy script, so we want to actually display the script name and line number
+							String scriptName = event.getMDCPropertyMap().get("ScriptName");
+							whereName = Objects.requireNonNullElse(scriptName, "<Unknown Script>");
+							whereLine = Arrays.stream(event.getCallerData()).filter(stackElement -> {
+								String fileName = stackElement.getFileName();
+								return stackElement.getClassName().startsWith("Script") && fileName != null && fileName.endsWith(".groovy");
+							}).findFirst().map(element -> Integer.toString(element.getLineNumber()))
+									.orElse("<Unknown Line>");
+							return whereName + ':' + whereLine + " (Script)";
+						}
+						else {
+							return simpleClassName + ':'  + callerDataTop.getLineNumber();
+						}
 					}, col -> {
 						col.setPreferredWidth(200);
 					}).withFilter(SystemLogLoggerNameFilter::new))

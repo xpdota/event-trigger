@@ -12,6 +12,7 @@ import groovy.lang.Script;
 import org.intellij.lang.annotations.Language;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import org.slf4j.MDC;
 
 import java.io.File;
 import java.io.IOException;
@@ -57,12 +58,16 @@ public class GroovyScriptHolder {
 				if (ssc != null) {
 					binding.setVariable("scriptSettings", ssc);
 				}
+				MDC.put("ScriptName", scriptName);
 				result = parsed.run();
 			}
 			return lastResult = GroovyScriptResult.success(dc, result);
 		}
 		catch (Throwable t) {
 			return lastResult = GroovyScriptResult.failure(dc, t);
+		}
+		finally {
+			MDC.remove("ScriptName");
 		}
 	}
 
