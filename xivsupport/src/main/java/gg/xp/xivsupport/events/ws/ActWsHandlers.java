@@ -264,6 +264,8 @@ public class ActWsHandlers {
 			boolean inActCombat = jsonMsg.getJson().get("inACTCombat").booleanValue();
 			// Either ACT or OP can start combat, but only OP can end it since ACT ending combat
 			// depends on user settings.
+			// The exception is ACT-only combat (e.g. a fight nearby that the player was never in):
+			// OP never entered combat, so it can never end it, and the next pull would not start combat.
 			boolean inCombat;
 			if (inActCombat && !prevActInCombat) {
 				inCombat = true;
@@ -272,6 +274,9 @@ public class ActWsHandlers {
 				inCombat = true;
 			}
 			else if (!inOpCombat && prevOpInCombat) {
+				inCombat = false;
+			}
+			else if (!inOpCombat && !inActCombat) {
 				inCombat = false;
 			}
 			else {
